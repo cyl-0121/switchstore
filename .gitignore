@@ -1,0 +1,30 @@
+# 编译产物
+build/
+*.nro
+*.nacp
+*.elf
+*.map
+*.nsp
+*.nso
+*.npdm
+*.pfs0
+
+# 本地缓存 / 临时文件
+.cache/
+*.part
+*.tmp
+*.log
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Node（工具脚本只用标准库，但防止误提交）
+node_modules/
+
+# 保留图标与示例数据
+!icon.jpg
+!server/data/apps/**/*.nro

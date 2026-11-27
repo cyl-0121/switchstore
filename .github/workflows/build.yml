@@ -1,0 +1,45 @@
+name: Build SwitchShop NRO
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compile .nro
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install libcurl for Switch
+        run: |
+          pacman-key --init || true
+          pacman -Sy --noconfirm --needed switch-curl || pacman -S --noconfirm --needed switch-curl
+
+      - name: Show toolchain
+        run: |
+          echo "DEVKITPRO=$DEVKITPRO"
+          which aarch64-none-elf-g++ || true
+          aarch64-none-elf-g++ --version || true
+          which curl-config && curl-config --libs || true
+
+      - name: Build
+        run: make -j"$(nproc)"
+
+      - name: Show output
+        run: ls -la *.nro *.nacp 2>/dev/null || true
+
+      - name: Upload NRO
+        uses: actions/upload-artifact@v4
+        with:
+          name: switchshop-nro
+          path: |
+            switchshop.nro
+            switchshop.nacp
+          if-no-files-found: error

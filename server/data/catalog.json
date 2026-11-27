@@ -1,0 +1,79 @@
+{
+  "shop": "SwitchShop 示例商店",
+  "version": 1,
+  "updated": "2026-11-27",
+  "apps": [
+    {
+      "id": "ftpd",
+      "name": "ftpd",
+      "author": "mtheall",
+      "version": "3.2.1",
+      "category": "tool",
+      "desc": "轻量 FTP 服务器。在电脑上用文件管理器直接访问 Switch 内存卡，上传游戏和自制软件非常方便。",
+      "size": 1533963,
+      "url": "https://github.com/mtheall/ftpd/releases/download/v3.2.1/ftpd.nro",
+      "filename": "ftpd.nro",
+      "homepage": "https://github.com/mtheall/ftpd"
+    },
+    {
+      "id": "hbappstore",
+      "name": "HB App Store",
+      "author": "for the users",
+      "version": "2.3.2",
+      "category": "tool",
+      "desc": "老牌自制软件商店。可以安装各种开源工具和游戏，本站点与它互为补充，两个都装更好用。",
+      "size": 11104808,
+      "url": "https://github.com/fortheusers/hb-appstore/releases/download/v2.3.2/appstore.nro",
+      "filename": "appstore.nro",
+      "homepage": "https://github.com/fortheusers/hb-appstore"
+    },
+    {
+      "id": "nxdumptool",
+      "name": "nxdumptool",
+      "author": "DarkMatterCore",
+      "version": "1.1.15",
+      "category": "system",
+      "desc": "备份工具。可以把卡带、补丁和已安装的游戏导出成文件，配合自家服务器做离线商店。",
+      "size": 2818645,
+      "url": "https://github.com/DarkMatterCore/nxdumptool/releases/download/v1.1.15/nxdumptool.nro",
+      "filename": "nxdumptool.nro",
+      "homepage": "https://github.com/DarkMatterCore/nxdumptool"
+    },
+    {
+      "id": "moonlight",
+      "name": "Moonlight",
+      "author": "XITRIX",
+      "version": "1.5.0",
+      "category": "tool",
+      "desc": "串流工具。把电脑上的游戏画面串流到 Switch 上玩，需要 NVIDIA 显卡，局域网延迟很低。",
+      "size": 17677907,
+      "url": "https://github.com/XITRIX/Moonlight-Switch/releases/download/v1.5.0/Moonlight-Switch.nro",
+      "filename": "Moonlight-Switch.nro",
+      "homepage": "https://github.com/XITRIX/Moonlight-Switch"
+    },
+    {
+      "id": "demo-local",
+      "name": "示例应用（本地）",
+      "author": "SwitchShop Team",
+      "version": "1.0",
+      "category": "game",
+      "desc": "演示条目：url 用的是相对路径 apps/demo-local/demo.nro。把你自己的 nro 放到服务器这个目录，就能一键下载，适合做私房商店。",
+      "size": 0,
+      "url": "apps/demo-local/demo.nro",
+      "filename": "demo.nro",
+      "homepage": ""
+    },
+    {
+      "id": "demo-theme",
+      "name": "示例主题包",
+      "author": "SwitchShop Team",
+      "version": "1.0",
+      "category": "theme",
+      "desc": "演示条目：展示主题分类和详情页排版。把 meta.json 的 category 改成 theme，应用就会出现在主题分类里。",
+      "size": 0,
+      "url": "apps/demo-theme/theme.nro",
+      "filename": "theme.nro",
+      "homepage": ""
+    }
+  ]
+}
