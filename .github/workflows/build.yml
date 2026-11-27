@@ -17,17 +17,44 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install libcurl for Switch
+      # The devkita64 image only puts /opt/devkitpro/tools/bin on PATH, so the
+      # cross compiler and the portlibs helpers have to be added explicitly.
+      - name: Set up devkitPro environment
         run: |
-          pacman-key --init || true
-          pacman -Sy --noconfirm --needed switch-curl || pacman -S --noconfirm --needed switch-curl
+          echo "/opt/devkitpro/devkitA64/bin"        >> $GITHUB_PATH
+          echo "/opt/devkitpro/tools/bin"            >> $GITHUB_PATH
+          echo "/opt/devkitpro/portlibs/switch/bin"  >> $GITHUB_PATH
+          echo "DEVKITPRO=/opt/devkitpro"            >> $GITHUB_ENV
+          echo "DEVKITA64=/opt/devkitpro/devkitA64"  >> $GITHUB_ENV
+
+      # switch-curl is not part of the base switch-dev set.  It is usually
+      # already present in the image, so only install when the archive is
+      # missing.  pacman lives inside /opt/devkitpro/pacman/bin.
+      - name: Ensure libcurl for Switch
+        run: |
+          if [ -f /opt/devkitpro/portlibs/switch/lib/libcurl.a ]; then
+            echo "libcurl already present, nothing to do"
+            exit 0
+          fi
+          PACMAN=/opt/devkitpro/pacman/bin/pacman
+          if [ ! -x "$PACMAN" ]; then
+            PACMAN=pacman
+          fi
+          if ! command -v "$PACMAN" >/dev/null 2>&1 && [ ! -x "$PACMAN" ]; then
+            echo "::error::pacman not found - cannot install switch-curl"
+            ls -la /opt/devkitpro || true
+            exit 1
+          fi
+          "$PACMAN" -Sy --noconfirm || true
+          "$PACMAN" -S --noconfirm --needed switch-curl
 
       - name: Show toolchain
         run: |
           echo "DEVKITPRO=$DEVKITPRO"
           which aarch64-none-elf-g++ || true
           aarch64-none-elf-g++ --version || true
-          which curl-config && curl-config --libs || true
+          which curl-config || true
+          curl-config --libs || true
 
       - name: Build
         run: make -j"$(nproc)"
