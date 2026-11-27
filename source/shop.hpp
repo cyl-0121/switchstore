@@ -30,7 +30,9 @@
 
 // Default catalogue endpoint.  The user can override it in the settings page;
 // the value is persisted in config.json.
-#define DEFAULT_CATALOG_URL "https://raw.githubusercontent.com/switchshop/catalog/main/catalog.json"
+// Served through jsDelivr from the project repository (public), which is far
+// more reliable on console Wi-Fi than raw.githubusercontent.com.
+#define DEFAULT_CATALOG_URL "https://cdn.jsdelivr.net/gh/cyl-0121/switchstore@main/server/data/catalog.json"
 
 // -----------------------------------------------------------------------------
 // Catalogue model

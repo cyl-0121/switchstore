@@ -16,6 +16,74 @@
 
 static PadState s_pad;
 
+// Analog stick threshold.  The stick reports -32768..32767 with a deadzone
+// applied by the system already; 11000 is roughly 33 % which feels right for
+// menu navigation without accidentally scrolling.
+#define STICK_THRESHOLD 11000
+#define STICK_REPEAT_DELAY 9
+
+static u64 StickToButtons()
+{
+    static int cooldown = 0;
+    if (cooldown > 0)
+    {
+        cooldown--;
+        return 0;
+    }
+
+    HidAnalogStickState st = padGetStickPos(&s_pad, 0);
+
+    u64 btn = 0;
+    if (st.y > STICK_THRESHOLD)
+        btn = HidNpadButton_Up;
+    else if (st.y < -STICK_THRESHOLD)
+        btn = HidNpadButton_Down;
+    else if (st.x > STICK_THRESHOLD)
+        btn = HidNpadButton_Right;
+    else if (st.x < -STICK_THRESHOLD)
+        btn = HidNpadButton_Left;
+
+    if (btn)
+        cooldown = STICK_REPEAT_DELAY;
+
+    return btn;
+}
+
+// Holding a d-pad direction should keep scrolling the list.
+static u64 HoldToButtons(u64 kDown, u64 kHeld)
+{
+    static u64 repeatFor = 0;
+    static int delay = 0;
+
+    u64 nav = kDown & (HidNpadButton_Up | HidNpadButton_Down | HidNpadButton_Left | HidNpadButton_Right);
+    if (nav)
+    {
+        repeatFor = nav;
+        delay = 16;
+        return 0;
+    }
+
+    if (repeatFor == 0)
+        return 0;
+
+    if (!(kHeld & repeatFor))
+    {
+        repeatFor = 0;
+        return 0;
+    }
+
+    if (delay > 0)
+    {
+        delay--;
+        if (delay == 0)
+            return repeatFor;
+        return 0;
+    }
+
+    delay = 4;
+    return repeatFor;
+}
+
 static void UpdateFreeSpace()
 {
     FsFileSystem* fs = fsdevGetDeviceFileSystem("sdmc");
@@ -26,7 +94,7 @@ static void UpdateFreeSpace()
         g.freeSpace = freeBytes;
 }
 
-static bool ReadTouch(TouchHit* out)
+static void ReadTouch(TouchHit* out)
 {
     out->pressed = false;
     out->x = 0;
@@ -36,20 +104,21 @@ static bool ReadTouch(TouchHit* out)
     memset(&ts, 0, sizeof(ts));
     size_t n = hidGetTouchScreenStates(&ts, 1);
     if (n < 1 || ts.count < 1)
-        return false;
+        return;
 
     const HidTouchState* t = &ts.touches[0];
     if (!(t->attributes & HidTouchAttribute_Start))
-        return false;
+        return;
 
     out->pressed = true;
     out->x = (int)t->x;
     out->y = (int)t->y;
-    return true;
 }
 
 int main(int argc, char* argv[])
 {
+    (void)argv;
+
     // ---- platform init -----------------------------------------------------
     Result rc = fsdevMountSdmc();
     bool sdOk = R_SUCCEEDED(rc);
@@ -88,6 +157,12 @@ int main(int argc, char* argv[])
     {
         padUpdate(&s_pad);
         u64 kDown = padGetButtonsDown(&s_pad);
+        u64 kHeld = padGetButtons(&s_pad);
+
+        // Analog stick and held d-pad both feed synthetic "pressed" events so
+        // the rest of the UI only ever deals with kDown.
+        kDown |= StickToButtons();
+        kDown |= HoldToButtons(kDown, kHeld);
 
         TouchHit touch;
         ReadTouch(&touch);
@@ -112,7 +187,8 @@ int main(int argc, char* argv[])
         }
 
         // B on the catalogue page exits back to hbmenu; sub pages handle B
-        // themselves inside UiHandleInput.
+        // themselves inside UiHandleInput.  (+) is kept as a hard escape hatch
+        // in case the applet refuses to return to hbmenu.
         if (g.page == PAGE_LIST && (kDown & HidNpadButton_B))
             break;
 
@@ -125,17 +201,22 @@ int main(int argc, char* argv[])
     }
 
     // ---- shutdown ----------------------------------------------------------
-    if (envHasNextLoad())
+    // Stop any in-flight download so the worker thread is not writing to the SD
+    // card while the process is torn down.
+    for (size_t i = 0; i < g.downloads.size(); i++)
     {
-        const char* next = (argc > 0 && argv && argv[0]) ? argv[0] : "/switch/switchshop/switchshop.nro";
-        envSetNextLoad(next, NULL);
+        if (g.downloads[i])
+            g.downloads[i]->abort.store(true);
     }
 
+    // Give the worker threads a moment to notice the abort flag.
+    svcSleepThread(300000000ULL);
+
+    // Keep the shutdown path minimal: closing the framebuffer is all that is
+    // really required, the rest is reclaimed when the process exits.  Doing
+    // curl/socket/fs teardown here has been observed to hang on some setups,
+    // which made the B button look like it did nothing.
     GfxExit();
-    ShopExit();
-    NetGlobalExit();
-    if (netOk)
-        socketExit();
-    fsdevUnmountAll();
+
     return 0;
 }

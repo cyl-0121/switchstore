@@ -44,7 +44,7 @@
 
 **方式 A（推荐，零环境）**：把仓库推到 GitHub，Actions 会自动编译，在
 `Actions → Build SwitchShop NRO → Artifacts` 里下载 `switchshop-nro` 压缩包，
-解压得到 `switchshop.nro`。
+解压得到 `switchshop.nro`（约 940 KB，其中 830 KB 是内嵌中文字库）。
 
 **方式 B（本地编译）**：装好 devkitPro 后：
 

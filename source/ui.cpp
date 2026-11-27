@@ -264,23 +264,64 @@ void DrawTabs()
     }
 }
 
+// Touch sensitive footer buttons (filled in by DrawFooter, consumed by input).
+int s_footerRefresh[4]  = { 0, 0, 0, 0 };
+int s_footerSettings[4] = { 0, 0, 0, 0 };
+
 void DrawFooter(const char* pageHint)
 {
     GfxRect(0, FOOTER_Y, SCR_W, FOOTER_H, COLOR_PANEL);
     GfxRect(0, FOOTER_Y, SCR_W, 2, COLOR_PANEL_HI);
 
+    int y = FOOTER_Y + 20;
     int x = SIDE_PAD;
-    DrawButtonHint(x, FOOTER_Y + 20, "A", "选择");   x += HintWidth("A", "选择");
-    DrawButtonHint(x, FOOTER_Y + 20, "B", "返回");   x += HintWidth("B", "返回");
-    DrawButtonHint(x, FOOTER_Y + 20, "X", "详情");   x += HintWidth("X", "详情");
-    DrawButtonHint(x, FOOTER_Y + 20, "Y", "刷新");   x += HintWidth("Y", "刷新");
-    DrawButtonHint(x, FOOTER_Y + 20, "+", "设置");   x += HintWidth("+", "设置");
+    DrawButtonHint(x, y, "A", "选择");   x += HintWidth("A", "选择");
+    DrawButtonHint(x, y, "B", "返回");   x += HintWidth("B", "返回");
+    DrawButtonHint(x, y, "X", "详情");   x += HintWidth("X", "详情");
 
+    // Right hand touch buttons: bigger targets than the hint chips.
+    const int bw = 128;
+    const int bh = 44;
+    const int by = FOOTER_Y + 10;
+
+    s_footerSettings[0] = SCR_W - SIDE_PAD - bw;
+    s_footerSettings[1] = by;
+    s_footerSettings[2] = bw;
+    s_footerSettings[3] = bh;
+    GfxRect(s_footerSettings[0], by, bw, bh, COLOR_PANEL_HI);
+    GfxFrame(s_footerSettings[0], by, bw, bh, COLOR_ACCENT);
+    GfxText(s_footerSettings[0] + (bw - GfxTextWidth("设置")) / 2, by + 14, COLOR_TEXT, "设置");
+
+    s_footerRefresh[0] = s_footerSettings[0] - bw - 12;
+    s_footerRefresh[1] = by;
+    s_footerRefresh[2] = bw;
+    s_footerRefresh[3] = bh;
+    GfxRect(s_footerRefresh[0], by, bw, bh, COLOR_PANEL_HI);
+    GfxFrame(s_footerRefresh[0], by, bw, bh, COLOR_PANEL_HI);
+    GfxText(s_footerRefresh[0] + (bw - GfxTextWidth("刷新")) / 2, by + 14, COLOR_TEXT_DIM, "刷新");
+
+    // Contextual hint sits between the key hints and the buttons.
     if (pageHint && pageHint[0])
     {
-        int w = GfxTextWidth(pageHint);
-        GfxText(SCR_W - SIDE_PAD - w, FOOTER_Y + 22, COLOR_TEXT_DIM, pageHint);
+        int limit = s_footerRefresh[0] - 20;
+        int available = limit - x - 12;
+        if (available > 80)
+            GfxTextTruncated(x + 12, y + 4, available, COLOR_TEXT_DIM, pageHint);
     }
+}
+
+// 0 = none, 1 = refresh, 2 = settings
+int HitTestFooter(int x, int y)
+{
+    if (y < FOOTER_Y)
+        return 0;
+    if (x >= s_footerRefresh[0] && x <= s_footerRefresh[0] + s_footerRefresh[2] &&
+        y >= s_footerRefresh[1] && y <= s_footerRefresh[1] + s_footerRefresh[3])
+        return 1;
+    if (x >= s_footerSettings[0] && x <= s_footerSettings[0] + s_footerSettings[2] &&
+        y >= s_footerSettings[1] && y <= s_footerSettings[1] + s_footerSettings[3])
+        return 2;
+    return 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -902,6 +943,11 @@ void UiHandleInput(u64 kDown, const TouchHit* touch)
                 CycleCategory(-1);
             if (kDown & HidNpadButton_R)
                 CycleCategory(1);
+            // Fast paging for the long catalogue.
+            if (kDown & HidNpadButton_ZL)
+                MoveSelection(-6);
+            if (kDown & HidNpadButton_ZR)
+                MoveSelection(6);
             if (kDown & HidNpadButton_A)
                 OpenDetail();
             if (kDown & HidNpadButton_X)
@@ -909,6 +955,19 @@ void UiHandleInput(u64 kDown, const TouchHit* touch)
 
             if (touch && touch->pressed)
             {
+                int footer = HitTestFooter(touch->x, touch->y);
+                if (footer == 1)
+                {
+                    RefreshCatalogue();
+                    return;
+                }
+                if (footer == 2)
+                {
+                    g.page = PAGE_SETTINGS;
+                    g.settingsSel = 0;
+                    return;
+                }
+
                 int tab = HitTestTabs(touch->x, touch->y);
                 if (tab >= 0)
                 {
@@ -918,13 +977,13 @@ void UiHandleInput(u64 kDown, const TouchHit* touch)
                     s_visibleSignature = -1;
                     return;
                 }
+
+                // A single tap on a row selects it and opens the detail page.
                 int row = HitTestRow(touch->x, touch->y);
                 if (row >= 0)
                 {
-                    if (row == g.selected)
-                        OpenDetail();
-                    else
-                        g.selected = row;
+                    g.selected = row;
+                    OpenDetail();
                     return;
                 }
             }

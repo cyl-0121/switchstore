@@ -109,9 +109,9 @@ void ApplyCommon(CURL* curl, const std::string& url, char* errbuf)
     curl_easy_setopt(curl, CURLOPT_USERAGENT, SHOP_NAME "/" SHOP_VERSION " (Nintendo Switch)");
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 8L);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 20L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 512L);
-    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 45L);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 15L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
@@ -155,7 +155,7 @@ bool NetFetchToMemory(const std::string& url, std::string* body, std::string* er
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &sink);
     curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, ProgressCb);
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &actx);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 60L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 25L);
 
     CURLcode res = curl_easy_perform(curl);
 
